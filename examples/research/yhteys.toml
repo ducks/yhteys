@@ -1,0 +1,18 @@
+version = 0
+
+[publication]
+id = "r44"
+name = "Signal Notebook"
+sequence = 1
+source = "site"
+budget = 500000
+
+[[publication.resources]]
+path = "index.html"
+[publication.resources.payload]
+id = "m02"
+title = "The quiet interval"
+abstract_text = "Counting gaps between raindrops on a tin roof."
+published_at = "2026-04-13T08:00:00Z"
+kind = "note"
+related_to = []

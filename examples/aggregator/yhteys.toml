@@ -1,0 +1,18 @@
+# TEST ONLY. The demo replaces these example keys and mock contracts.
+version = 0
+gateway_port = 7509
+
+[[peers]]
+name = "kiln"
+origin = { publisher = "did:key:z6MkpNvzEQ4NPcE9UuzzumntrxSQGAXyKoVNr6g9DDmDQu3b", publication = "a17" }
+endpoint = { transport = "freenet", contract = "11111111111111111111111111111112" }
+
+[[peers]]
+name = "notes"
+origin = { publisher = "did:key:z6MkhUWPxNeLzvt5AeNj7bAQjcrDS2MnzrWGXzMNtv9UWyLp", publication = "r44" }
+endpoint = { transport = "freenet", contract = "11111111111111111111111111111113" }
+
+[[collections]]
+name = "everything"
+sources = ["kiln","notes"]
+limit = 30

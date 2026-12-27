@@ -1,0 +1,21 @@
+version = 0
+
+[[targets]]
+name = "web"
+
+[publication]
+id = "a17"
+name = "Kiln Index"
+sequence = 1
+source = "site"
+budget = 500000
+
+[[publication.resources]]
+path = "index.html"
+[publication.resources.payload]
+id = "o93"
+title = "Low tide"
+abstract_text = "An iron slip bowl with a narrow band of exposed clay."
+published_at = "2026-04-12T12:00:00Z"
+kind = "object"
+related_to = []

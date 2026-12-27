@@ -1,0 +1,5 @@
+body{background:#211916;color:#ffd4ae;font:1.3rem Georgia,serif}
+main{max-width:34rem;margin:8vh auto;padding:1em}
+header,footer{letter-spacing:.1em;font:1rem system-ui;color:#dea98e}
+div{background:linear-gradient(165deg,#da774d,#733427 72%,#ffbb84 73%,#ca8658 78%,#743422 79%);width:75%;aspect-ratio:2.2;margin:6rem auto 4rem;border-radius:4% 4% 48% 48% / 8% 8% 96% 96%;box-shadow:0 30px 40px #120e0d}
+h1{font-size:4rem;font-weight:400;margin-bottom:0}

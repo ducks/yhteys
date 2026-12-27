@@ -1,0 +1,269 @@
+use crate::{config::*, transport::LIMIT, write_json};
+use anyhow::{Context, Result, ensure};
+use ed25519_dalek::SigningKey;
+use scraper::{Html, Selector};
+use serde_json::json;
+use std::{
+    fs,
+    io::Write,
+    os::unix::fs::MetadataExt,
+    os::unix::fs::{OpenOptionsExt, PermissionsExt},
+    path::Path,
+    process::Command,
+};
+use yhteys::*;
+
+const SECRET: &str = ".yhteys/publisher.key";
+const MANIFEST: &str = ".yhteys/yhteys.json";
+pub fn identity() -> Result<()> {
+    let k = SigningKey::generate(&mut rand_core::OsRng);
+    fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .mode(0o600)
+        .open(SECRET)?
+        .write_all(&k.to_bytes())?;
+    println!("{}", Publisher::from_key(&k.verifying_key()).0);
+    Ok(())
+}
+pub fn manifest(cfg: &Config) -> Result<Manifest> {
+    let site = cfg.publication.as_ref().context("no publication")?;
+    let meta = fs::symlink_metadata(SECRET).context("run identity init")?;
+    ensure!(
+        meta.is_file() && meta.permissions().mode() & 0o077 == 0,
+        "publisher.key must be private"
+    );
+    let k = SigningKey::try_from(fs::read(SECRET)?.as_slice())?;
+    let release = Release {
+        version: 0,
+        name: site.name.clone(),
+        sequence: site.sequence,
+        origin: Origin {
+            publisher: Publisher::from_key(&k.verifying_key()),
+            publication: site.id.clone(),
+        },
+        entries: site
+            .resources
+            .iter()
+            .map(|i| Entry {
+                path: i.path.clone(),
+                revision: i.payload.revision(),
+                payload: i.payload.clone(),
+            })
+            .collect(),
+    };
+    let m = release.sign(&k)?;
+    ensure!(json(&m).len() <= LIMIT as usize, "manifest exceeds 1 MiB");
+    if Path::new(MANIFEST).try_exists()? {
+        let old: Manifest = serde_json::from_slice(&fs::read(MANIFEST)?)?;
+        old.verify(&m.release.origin)?;
+        m.release.compare(&old.release)?;
+    }
+    write_json(MANIFEST, &m)?;
+    Ok(m)
+}
+fn check_links(dir: &Path, file: &Path) -> Result<()> {
+    let text = fs::read_to_string(file)?;
+    if file.extension().unwrap() == "css" {
+        let lower = text.to_ascii_lowercase();
+        ensure!(
+            !["url", "@import", "image-set", "\\", "/*"]
+                .iter()
+                .any(|part| lower.contains(part)),
+            "CSS imports, escapes and URL references unsupported"
+        );
+        return Ok(());
+    }
+    let doc = Html::parse_document(&text);
+    for el in doc.select(&Selector::parse("*").unwrap()) {
+        let name = el.value().name();
+        ensure!(
+            !matches!(
+                name,
+                "base"
+                    | "iframe"
+                    | "script"
+                    | "style"
+                    | "object"
+                    | "embed"
+                    | "form"
+                    | "svg"
+                    | "video"
+                    | "audio"
+                    | "template"
+            ),
+            "unsupported sandbox element {name}"
+        );
+        for (a, v) in el.value().attrs() {
+            ensure!(
+                !a.starts_with("on")
+                    && !matches!(
+                        a,
+                        "style"
+                            | "srcset"
+                            | "http-equiv"
+                            | "background"
+                            | "ping"
+                            | "action"
+                            | "formaction"
+                            | "poster"
+                            | "srcdoc"
+                    ),
+                "unsafe attribute {a}"
+            );
+            if matches!(a, "href" | "src") {
+                if v.starts_with('#') && a == "href" {
+                    continue;
+                }
+                ensure!(
+                    path_ok(v) && file.parent().unwrap().join(v).is_file() && file.starts_with(dir),
+                    "unsafe or missing relative asset"
+                );
+            }
+        }
+    }
+    Ok(())
+}
+fn copy_tree(root: &Path, dir: &Path, out: &Path, left: &mut u64) -> Result<()> {
+    for item in fs::read_dir(dir)? {
+        let item = item?;
+        let path = item.path();
+        let rel = path.strip_prefix(root)?;
+        ensure!(
+            path_ok(rel.to_str().context("non UTF-8 path")?) && rel.components().count() <= 32,
+            "unsafe asset path"
+        );
+        let dst = out.join(rel);
+        *left = left.checked_sub(512).context("site exceeds budget")?;
+        if item.file_type()?.is_dir() {
+            fs::create_dir(&dst)?;
+            copy_tree(root, &path, out, left)?;
+        } else {
+            ensure!(
+                item.file_type()?.is_file()
+                    && item.metadata()?.nlink() == 1
+                    && matches!(
+                        path.extension().and_then(|s| s.to_str()),
+                        Some("html" | "css" | "png" | "jpg" | "webp" | "gif" | "ico")
+                    ),
+                "unsupported asset or symlink"
+            );
+            *left = left
+                .checked_sub(item.metadata()?.len())
+                .context("site exceeds budget")?;
+            if matches!(path.extension().unwrap().to_str(), Some("html" | "css")) {
+                check_links(root, &path)?
+            }
+            fs::copy(path, dst)?;
+        }
+    }
+    Ok(())
+}
+fn website_command() -> Command {
+    // fdev treats WS_API_PORT (set by Berth) as --port. The target config
+    // supplies the complete URL, so neither inherited selector should apply.
+    let mut command = Command::new("fdev");
+    command
+        .env_remove("WS_API_PORT")
+        .env_remove("FREENET_NODE_URL");
+    command
+}
+
+fn fdev(cfg: &Config, t: &Target, dir: &Path, update: bool) -> Result<()> {
+    let alias = t.key.as_deref().unwrap();
+    let contract = t.contract.as_deref().unwrap();
+    let list = website_command().args(["website", "list"]).output()?;
+    ensure!(
+        list.status.success()
+            && String::from_utf8_lossy(&list.stdout)
+                .lines()
+                .any(|line| line.split_whitespace().eq([alias, contract])),
+        "fdev website list does not match pinned alias and contract"
+    );
+    let op = if update { "update" } else { "publish" };
+    let output = website_command()
+        .args([
+            "--node-url",
+            &format!(
+                "ws://127.0.0.1:{}/v1/contract/command?encodingProtocol=native",
+                cfg.port()?
+            ),
+            "website",
+            op,
+        ])
+        .arg(dir)
+        .args(["--key", alias, "--timeout", "30"])
+        .output()?;
+    ensure!(
+        output.status.success()
+            && [output.stdout, output.stderr]
+                .iter()
+                .any(|s| String::from_utf8_lossy(s).contains(contract)),
+        "fdev {op} failed or address unconfirmed, check node state before retry"
+    );
+    Ok(())
+}
+pub fn publish(cfg: &Config, name: &str, execute: bool, update: bool) -> Result<()> {
+    let t = cfg
+        .targets
+        .iter()
+        .find(|t| t.name == name)
+        .context("unknown target")?;
+    let site = cfg.publication.as_ref().context("missing publication")?;
+    let m = manifest(cfg)?;
+    let source = Path::new(&site.source);
+    ensure!(
+        source.canonicalize()? == std::env::current_dir()?.join(source),
+        "symlink in source"
+    );
+    let parent = format!(".yhteys/stage/{name}");
+    crate::owned_dir(&parent)?;
+    let stage = tempfile::Builder::new()
+        .prefix("build-")
+        .tempdir_in(parent)?;
+    let dir = stage.path();
+    let bytes = json(&m);
+    let mut left = site
+        .budget
+        .checked_sub(bytes.len() as u64 + 512)
+        .context("manifest exceeds budget")?;
+    copy_tree(source, source, dir, &mut left)?;
+    ensure!(
+        dir.join("index.html").is_file()
+            && m.release
+                .entries
+                .iter()
+                .all(|e| dir.join(&e.path).is_file()),
+        "missing index.html or resource page"
+    );
+    fs::write(dir.join("yhteys.json"), &bytes)?;
+    let dir = stage.keep();
+    let action = match (t.key.is_some(), update) {
+        (false, _) => "stage-only",
+        (true, true) => "update",
+        (true, false) => "publish",
+    };
+    let mut plan = json!({
+        "target": name, "stage": dir, "action": action, "contract": t.contract,
+        "manifest_sha256": hash(&bytes), "sequence": m.release.sequence, "dry_run": !execute
+    });
+    println!("{plan}");
+    if execute {
+        if t.key.is_some() {
+            fdev(cfg, t, &dir, update)?;
+        }
+        plan["result"] = json!(if t.key.is_some() {
+            "fdev accepted"
+        } else {
+            "staged"
+        });
+        write_json(
+            &format!(
+                ".yhteys/receipts/{name}-{}.json",
+                dir.file_name().unwrap().to_string_lossy()
+            ),
+            &plan,
+        )?;
+    }
+    Ok(())
+}

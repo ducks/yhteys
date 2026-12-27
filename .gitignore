@@ -1,0 +1,8 @@
+/target/
+/dist/
+/result
+.yhteys/
+dist-data/
+*.key
+*.pem
+__pycache__/
