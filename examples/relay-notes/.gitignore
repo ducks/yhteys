@@ -1,0 +1,5 @@
+/target/
+/build/
+.yhteys/
+*.key
+__pycache__/

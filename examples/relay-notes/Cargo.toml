@@ -1,0 +1,20 @@
+[package]
+name = "yhteys-test"
+version = "20261227.0.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[dependencies]
+anyhow = "1"
+pulldown-cmark = {version="0.13",default-features=false,features=["html"]}
+serde = {version="1",features=["derive"]}
+toml = "1"
+yhteys = {path="../.."}
+tempfile = "3"
+
+[profile.dev]
+debug = 0
+
+[workspace]
+resolver = "3"
