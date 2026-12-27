@@ -41,6 +41,20 @@ Remove that specific directory after inspection. Never deploy demo state.
 If disk space is tight set CARGO_TARGET_DIR to an absolute build directory
 on another volume before running Make.
 
+## Try the Relay Notes blog
+
+[Relay Notes](examples/relay-notes/README.md) builds a blog from Markdown
+and uses Yhteys to sign and sync it. Run these commands from the repository root.
+
+```sh
+make -C examples/relay-notes check
+make -C examples/relay-notes preview
+```
+
+Open http://127.0.0.1:8088/ to read the blog. The optional
+[private Freenet test](examples/relay-notes/RESILIENCE.md) checks whether
+a new reader can fetch each signed release after the publisher goes offline.
+
 ## Publish a static directory
 
 Run make build and put the resulting debug binary on PATH. In an empty

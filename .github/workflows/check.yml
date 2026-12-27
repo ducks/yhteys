@@ -10,6 +10,8 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install 1.99.0 --profile minimal --component clippy,rustfmt
-      - run: make release
+      - run: |
+          make release
+          make -C examples/relay-notes check
         env:
           RUSTUP_TOOLCHAIN: 1.99.0
