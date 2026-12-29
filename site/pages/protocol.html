@@ -1,0 +1,12 @@
+<p>Yhteys reads a native v0 manifest from <code>yhteys.json</code> at a site’s root. Here is the complete signed Kiln Index test fixture.</p>
+<pre tabindex="0"><code>{{manifest}}</code></pre>
+<h2>Check the release</h2>
+<p>From the repository root, verify the <a href="{{repo}}/blob/main/specs/v0/examples/art.json">public example</a> against its test identity. For a real publisher, obtain the identity independently.</p>
+<pre tabindex="0"><code>cargo run --locked -- manifest verify specs/v0/examples/art.json \
+  --publisher {{publisher}} \
+  --publication a17</code></pre>
+<p>The release requires version 0, an origin pairing publisher and publication, a name, a positive sequence and an ordered list of entries. Each entry binds a relative HTML path and a revision to its payload. All seven payload fields above are required, including an empty relationship list when there are no links.</p>
+<h2>What the signature covers</h2>
+<p>The revision is SHA-256 over <code>yhteys/resource/v0</code>, one zero byte and the canonical payload. The Ed25519 signature covers <code>yhteys/release/v0</code>, one zero byte and the canonical release. Both use the project’s RFC 8785 JSON subset. The signature itself sits outside the release.</p>
+<p>Verification checks the pinned origin, key, signature and revisions. Unknown fields, duplicate members and unsupported versions are rejected. Sync also compares sequence numbers with the cached head. The first sync cannot prove how recent a release is.</p>
+<p>HTML bytes and deployment settings sit outside the signature. A signed path tells you where to look. Read the <a href="{{repo}}/tree/main/specs/v0">v0 specification</a> for limits and canonical encoding.</p>

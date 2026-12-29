@@ -1,0 +1,5 @@
+{
+  "name": "yhteys-site",
+  "private": true,
+  "devDependencies": { "playwright": "1.65.1" }
+}

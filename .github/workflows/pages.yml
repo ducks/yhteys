@@ -1,0 +1,40 @@
+name: Publish Yhteys site
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'examples/art/yhteys.toml'
+      - 'specs/v0/examples/art.json'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -B site/build.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/site
+          retention-days: 1
+      - uses: actions/deploy-pages@v4
+        id: deployment

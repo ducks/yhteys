@@ -189,6 +189,11 @@ Read specs/v0/README.md for the wire format, docs/architecture.md for data
 flow, docs/prior-art.md for comparisons and docs/threat-model.md for trust
 and limits. This project uses the MIT license.
 
+## Project website
+
+Run `make site-preview` and open http://127.0.0.1:8175/ to review the
+static site. See site/README.md for build and browser checks.
+
 ## Next
 
 M2 could add SSG adapters, opt-in discovery, import/export and evaluation

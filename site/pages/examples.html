@@ -1,0 +1,13 @@
+<p>Relay Notes starts with three Markdown files. Its small Rust builder turns them into a journal, then gives Yhteys the metadata for each post.</p>
+<h2>Read the journal locally</h2>
+<p>From the repository root with Rust 1.99 or newer, rustfmt, Clippy, Python 3.11+ and Make, run the checks and start the preview.</p>
+<pre tabindex="0"><code>make -C examples/relay-notes check
+make -C examples/relay-notes preview</code></pre>
+<p>Open <code>http://127.0.0.1:8088/</code> and follow “A page without a domain” to the archive. The generated home page is <code>examples/relay-notes/build/site/index.html</code>. Only the loopback preview adds an RSS feed at <code>/feed.xml</code>. Stop it with Ctrl+C.</p>
+<h2>Change a post</h2>
+<p>Edit the summary in <code>examples/relay-notes/posts/01.md</code> and restart the preview. The summary contributes to the signed revision. Editing only the Markdown body leaves that revision unchanged. Keep the ID and advance the release sequence in <code>blog.toml</code> before signing changes.</p>
+<h2>Test another reader</h2>
+<p>The preview needs no peers. For a private network test on Linux, follow the <a href="{{repo}}/tree/main/examples/relay-notes">Relay Notes setup</a> for Nix, Berth and network namespaces. The demo publishes through node 1 and checks the signed release and files through node 3.</p>
+<pre tabindex="0"><code>make -C examples/relay-notes demo</code></pre>
+<p>The separate <a href="{{repo}}/blob/main/examples/relay-notes/RESILIENCE.md">publisher shutdown test</a> keeps one peer running while new readers join after each shutdown. It uses temporary keys and a private network. This experiment measures recovery on one machine.</p>
+<pre tabindex="0"><code>make -C examples/relay-notes resilience-continuous</code></pre>

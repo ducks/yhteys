@@ -40,3 +40,13 @@ bench: release-build ## Time 20 signed fixture verifications including process s
 clean: ## Clean default Cargo output only
 	test -z "$(CARGO_TARGET_DIR)" && test ! -L target && test -f target/CACHEDIR.TAG
 	cargo clean --target-dir target
+
+SITE_PORT ?= 8175
+.PHONY: site-build site-dev site-preview site-test
+site-build: ## Generate the static website in dist/site
+	python3 -B site/build.py
+site-preview: site-build ## Serve the website on loopback
+	python3 -B site/serve.py $(SITE_PORT)
+site-dev: site-preview ## Alias for site-preview
+site-test: site-build ## Check routes and capture responsive proofs
+	node site/verify.cjs

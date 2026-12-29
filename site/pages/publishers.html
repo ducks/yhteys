@@ -1,0 +1,17 @@
+<p>You own the HTML, the signing key and the choice of where to serve the files. Yhteys adds a signed description of the work.</p>
+<h2>Read the publisher’s file</h2>
+<p>In <a href="{{repo}}/blob/main/examples/art/yhteys.toml">examples/art/yhteys.toml</a>, the source is a directory beside the configuration. The page path is relative to that directory.</p>
+<pre tabindex="0"><code>{{config}}</code></pre>
+<h2>Prepare a private workspace</h2>
+<p>Run <code>make build</code> at the repository root. With the default Cargo output directory, use a fresh copy of the example to try a dry run.</p>
+<pre tabindex="0"><code>export PATH="$PWD/target/debug:$PATH"
+work=$(mktemp -d)
+cp -R examples/art "$work/kiln"
+cd "$work/kiln"
+yhteys identity init
+yhteys config check
+yhteys publish --target web --dry-run</code></pre>
+<p>Identity initialization prints a public <code>did:key</code>. Keep <code>.yhteys/publisher.key</code> private and backed up for a lasting publication. Never copy it into the source or public output.</p>
+<h2>Inspect the stage</h2>
+<p>Even a dry run signs and writes <code>.yhteys/yhteys.json</code>. Check the reported stage for <code>index.html</code>, <code>kiln.css</code> and <code>yhteys.json</code>. Only that stage is intended for your web deployer. Web execution records a receipt locally. You still control the upload.</p>
+<p>Keep resource IDs stable. Advance the sequence for every changed release. A change to the abstract changes the revision. A new stylesheet leaves it alone.</p>

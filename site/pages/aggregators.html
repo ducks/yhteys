@@ -1,0 +1,17 @@
+<p>Choose your sources before you sync. An aggregator follows explicit peers and builds a collection from verified records.</p>
+<h2>Pin the origin</h2>
+<p>Start in a separate directory with <a href="{{repo}}/blob/main/examples/aggregator/yhteys.toml">the example configuration</a>. Replace its test keys and contracts with independently trusted values. List each peer alias in the collection’s sources. The demo adds an HTTPS mirror for Kiln Index.</p>
+<p>With the CLI on your path and reachable peers configured, run these commands beside your own <code>yhteys.toml</code>.</p>
+<pre tabindex="0"><code>yhteys config check
+yhteys sync
+yhteys collections build --offline</code></pre>
+<h2>Read the result</h2>
+<p>For the example collection, open <code>dist-data/collections/everything.json</code>. The bowl appears once. Its <code>locations</code> list contains each verified mirror at the accepted release. The first eligible peer in configuration order supplies <code>display</code>.</p>
+<p><code>network.json</code> records the observations. Keep <code>lock.json</code> with a trusted cache backup. To reproduce the previous output, require a matching lock.</p>
+<pre tabindex="0"><code>yhteys collections build --offline --locked</code></pre>
+<h2>When a peer fails</h2>
+<dl>
+<dt>Sync exits with status 1</dt><dd>Read stderr for the failing peer. Other origins can still sync. Restore connectivity or correct the endpoint, then sync again.</dd>
+<dt>No current mirror</dt><dd>By default each selected publication needs a verified observation from the latest sync. If you accept an older observation of the same highest release, add <code>--allow-stale</code> to the offline build.</dd>
+<dt>Signed conflict</dt><dd>Two different signed releases at one sequence block that origin, even if a mirror disappears. Ask the publisher for a higher, uncontested release and sync again. Stale mode cannot bypass the block.</dd>
+</dl>

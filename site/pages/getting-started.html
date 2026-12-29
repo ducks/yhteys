@@ -1,0 +1,18 @@
+<p>Start with a local collection. You’ll get a page you can open from disk, two publishers and a way to check what survives offline.</p>
+<h2>Run the demo</h2>
+<p>On x86-64 Linux, use Nix with flakes enabled. From the root of a <a href="{{repo}}">Yhteys checkout</a>, enter the development shell.</p>
+<pre tabindex="0"><code>nix develop</code></pre>
+<p>Inside that shell, check the tools, fetch the locked dependencies and run the demo.</p>
+<pre tabindex="0"><code>make setup
+make demo</code></pre>
+<p>The demo uses real loopback TLS and a <strong>mock Freenet gateway</strong>. Look for “Offline hashes match” and the printed path ending in <code>aggregator/index.html</code>. Open that file before leaving the shell. The servers have stopped, so the temporary HTTPS link will no longer respond.</p>
+<h2>Clean up privately</h2>
+<p>After inspection, remove only the temporary demo folder containing that aggregator. Check its printed path first. It holds disposable keys, receipts and staging files. Keep the entire folder private.</p>
+<h2>Try real nodes locally</h2>
+<p>These separate tests require Linux with unprivileged user and network namespaces. The flake supplies Freenet 1.0.0, fdev 0.3.344, iproute2 and util-linux. Both tests stay on one machine.</p>
+<p>Use one isolated node to test a website update, fallback when HTTPS stops and rejection of an older mirror.</p>
+<pre tabindex="0"><code>make demo-freenet</code></pre>
+<p>For three peers, put Berth on <code>PATH</code> separately. The tested version is 20261226.4.0. Two nodes accept the sites and a third serves the reads.</p>
+<pre tabindex="0"><code>berth --version
+make demo-peers</code></pre>
+<p>Review the <a href="{{repo}}/blob/main/docs/freenet.md">network prerequisites and results</a> before running either test. Apply the same cleanup to each run.</p>

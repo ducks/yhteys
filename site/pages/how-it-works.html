@@ -1,0 +1,13 @@
+<p>One bowl, two addresses, one entry in a collection. Here’s how the Kiln Index demo keeps the record for <em>Low tide</em> intact when a website goes offline.</p>
+<svg class="route" viewBox="0 0 480 116" role="img" aria-label="One Kiln Index release reaches a single collection through HTTPS and Freenet.">
+  <path d="M25 44Q55 112 85 44ZM90 58H115L160 21H196M115 58L160 95H196M288 21H315L360 58H382M288 95H315L360 58M372 48L382 58 372 68M398 39H455V78H398ZM406 50H447M406 59H447M406 68H433"/>
+  <text x="242" y="27">HTTPS</text><text x="242" y="101">Freenet</text>
+</svg>
+<h2>Describe the object</h2>
+<p>The potter keeps the HTML and stylesheet in Kiln Index. The publication has a stable ID, <code>a17</code>. The bowl has its own ID, <code>o93</code>. Together with the publisher’s public key, those IDs identify the bowl wherever it appears.</p>
+<h2>Sign before sharing</h2>
+<p>Yhteys computes a revision from the bowl’s metadata, then signs the complete release. It stages the manifest beside the page. The demo makes the same release available over HTTPS and through a Freenet gateway.</p>
+<h2>Choose whom to trust</h2>
+<p>The collector gets the expected publisher key and publication ID independently and pins them in a local configuration. On sync, Yhteys checks that identity, the signature, revisions and sequence. A new address alone can’t establish trust.</p>
+<h2>Build a reading list</h2>
+<p>The collector combines the bowl with <em>The quiet interval</em> from Signal Notebook. Both addresses stay with the bowl. The verified cache can rebuild the list after the servers stop. Opening a linked page still requires a reachable copy of that site.</p>
