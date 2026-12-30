@@ -1,4 +1,9 @@
-use crate::{config::*, transport::LIMIT, write_json};
+use crate::{
+    config::*,
+    delivery::{Bundle, Files, State},
+    transport::LIMIT,
+    write_json,
+};
 use anyhow::{Context, Result, ensure};
 use ed25519_dalek::SigningKey;
 use scraper::{Html, Selector};
@@ -62,8 +67,7 @@ pub fn manifest(cfg: &Config) -> Result<Manifest> {
     write_json(MANIFEST, &m)?;
     Ok(m)
 }
-fn check_links(dir: &Path, file: &Path) -> Result<()> {
-    let text = fs::read_to_string(file)?;
+fn check_links(dir: &Path, file: &Path, text: &str) -> Result<()> {
     if file.extension().unwrap() == "css" {
         let lower = text.to_ascii_lowercase();
         ensure!(
@@ -74,7 +78,7 @@ fn check_links(dir: &Path, file: &Path) -> Result<()> {
         );
         return Ok(());
     }
-    let doc = Html::parse_document(&text);
+    let doc = Html::parse_document(text);
     for el in doc.select(&Selector::parse("*").unwrap()) {
         let name = el.value().name();
         ensure!(
@@ -124,7 +128,7 @@ fn check_links(dir: &Path, file: &Path) -> Result<()> {
     }
     Ok(())
 }
-fn copy_tree(root: &Path, dir: &Path, out: &Path, left: &mut u64) -> Result<()> {
+fn copy_tree(root: &Path, dir: &Path, out: &Path, left: &mut u64, files: &mut Files) -> Result<()> {
     for item in fs::read_dir(dir)? {
         let item = item?;
         let path = item.path();
@@ -137,7 +141,7 @@ fn copy_tree(root: &Path, dir: &Path, out: &Path, left: &mut u64) -> Result<()> 
         *left = left.checked_sub(512).context("site exceeds budget")?;
         if item.file_type()?.is_dir() {
             fs::create_dir(&dst)?;
-            copy_tree(root, &path, out, left)?;
+            copy_tree(root, &path, out, left, files)?;
         } else {
             ensure!(
                 item.file_type()?.is_file()
@@ -151,10 +155,31 @@ fn copy_tree(root: &Path, dir: &Path, out: &Path, left: &mut u64) -> Result<()> 
             *left = left
                 .checked_sub(item.metadata()?.len())
                 .context("site exceeds budget")?;
+            let data = fs::read(&path)?;
             if matches!(path.extension().unwrap().to_str(), Some("html" | "css")) {
-                check_links(root, &path)?
+                check_links(root, &path, std::str::from_utf8(&data)?)?;
             }
-            fs::copy(path, dst)?;
+            let lower = rel.to_string_lossy().to_ascii_lowercase();
+            let markers = [
+                "-----begin private key",
+                "private key-----",
+                "authorization: bearer ",
+                "aws_secret_access_key=",
+                "password=",
+                "api_key=",
+                "access_token=",
+            ];
+            ensure!(
+                !lower.split(['/', '.', '-', '_']).any(|s| matches!(
+                    s,
+                    "credentials" | "password" | "secrets" | "secret" | "token" | "key" | "private"
+                )) && !markers.iter().any(|marker| data
+                    .windows(marker.len())
+                    .any(|w| w.eq_ignore_ascii_case(marker.as_bytes()))),
+                "possible credential in site"
+            );
+            files.insert(rel.to_string_lossy().into_owned(), hash(&data));
+            fs::write(dst, data)?;
         }
     }
     Ok(())
@@ -203,13 +228,20 @@ fn fdev(cfg: &Config, t: &Target, dir: &Path, update: bool) -> Result<()> {
     );
     Ok(())
 }
-pub fn publish(cfg: &Config, name: &str, execute: bool, update: bool) -> Result<()> {
+pub fn publish(cfg: &Config, name: &str, execute: bool, update: bool, retry: bool) -> Result<()> {
     let t = cfg
         .targets
         .iter()
         .find(|t| t.name == name)
         .context("unknown target")?;
     let site = cfg.publication.as_ref().context("missing publication")?;
+    let mut state = State::load(name)?;
+    if let Some(pending) = &state.pending {
+        ensure!(
+            pending.manifest.release.sequence == site.sequence,
+            "verify outstanding delivery before planning a new sequence"
+        );
+    }
     let m = manifest(cfg)?;
     let source = Path::new(&site.source);
     ensure!(
@@ -227,7 +259,8 @@ pub fn publish(cfg: &Config, name: &str, execute: bool, update: bool) -> Result<
         .budget
         .checked_sub(bytes.len() as u64 + 512)
         .context("manifest exceeds budget")?;
-    copy_tree(source, source, dir, &mut left)?;
+    let mut files = Files::new();
+    copy_tree(source, source, dir, &mut left, &mut files)?;
     ensure!(
         dir.join("index.html").is_file()
             && m.release
@@ -237,6 +270,37 @@ pub fn publish(cfg: &Config, name: &str, execute: bool, update: bool) -> Result<
         "missing index.html or resource page"
     );
     fs::write(dir.join("yhteys.json"), &bytes)?;
+    let bundle = Bundle {
+        manifest: m.clone(),
+        files,
+        contract: t.contract.clone(),
+    };
+    state.check(&bundle)?;
+    let tracked = t.reader_port.is_some();
+    ensure!(
+        tracked || state.sender_port.is_none(),
+        "keep reader_port on tracked target"
+    );
+    ensure!(
+        !tracked || state.last_execution.is_none(),
+        "use a new target for tracked delivery"
+    );
+    if tracked {
+        for path in bundle.files.keys() {
+            ensure!(
+                dir.join(path).metadata()?.len() <= LIMIT,
+                "reader asset exceeds 1 MiB"
+            );
+        }
+    }
+    let previous = state.previous();
+    let same = previous == Some(&bundle);
+    let uncertain = same && state.pending.is_some() && !state.submitted;
+    ensure!(
+        !retry || uncertain,
+        "retry requires an identical unacknowledged bundle"
+    );
+    let skip = same && !uncertain && t.key.is_some();
     let dir = stage.keep();
     let action = match (t.key.is_some(), update) {
         (false, _) => "stage-only",
@@ -247,10 +311,59 @@ pub fn publish(cfg: &Config, name: &str, execute: bool, update: bool) -> Result<
         "target": name, "stage": dir, "action": action, "contract": t.contract,
         "manifest_sha256": hash(&bytes), "sequence": m.release.sequence, "dry_run": !execute
     });
-    println!("{plan}");
-    if execute {
+    plan["preview"] = bundle.describe(previous);
+    if uncertain && !retry {
+        plan["preview"]["transfer"] = json!("uncertain");
+    }
+    if retry {
+        plan["preview"]["transfer"] = json!("whole-bundle");
+    }
+    if tracked {
+        plan["status"] = json!(if !same {
+            "pending"
+        } else if uncertain {
+            "unconfirmed"
+        } else if state.submitted {
+            "submitted"
+        } else {
+            "verified"
+        });
+    }
+    if execute && !skip {
+        if tracked {
+            ensure!(
+                state.pending.is_none() || same,
+                "verify outstanding delivery first"
+            );
+            ensure!(
+                update == state.verified.is_some(),
+                "use --update only after first verification"
+            );
+            ensure!(
+                !uncertain || retry,
+                "run verify-delivery first, use --retry only if needed"
+            );
+            state.begin(bundle, cfg.port()?, retry)?;
+            state.save(name)?;
+        } else {
+            state.last_execution = Some(bundle);
+        }
         if t.key.is_some() {
-            fdev(cfg, t, &dir, update)?;
+            if let Err(error) = fdev(cfg, t, &dir, update) {
+                if tracked {
+                    plan["status"] = json!("unconfirmed");
+                }
+                println!("{plan}");
+                return Err(error);
+            }
+            if tracked {
+                plan["status"] = json!("submitted");
+                state.submitted = true;
+                state.save(name)?;
+            }
+        }
+        if !tracked {
+            state.save(name)?;
         }
         plan["result"] = json!(if t.key.is_some() {
             "fdev accepted"
@@ -265,5 +378,6 @@ pub fn publish(cfg: &Config, name: &str, execute: bool, update: bool) -> Result<
             &plan,
         )?;
     }
+    println!("{plan}");
     Ok(())
 }

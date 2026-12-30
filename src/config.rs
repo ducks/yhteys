@@ -40,6 +40,7 @@ pub struct Input {
 pub struct Target {
     pub name: String,
     pub key: Option<String>,
+    pub reader_port: Option<u16>,
     pub contract: Option<String>,
 }
 #[derive(Deserialize, Serialize, Clone, Debug, Eq, PartialEq)]
@@ -130,6 +131,12 @@ impl Config {
                 token(&t.name) && names.insert(&t.name),
                 "invalid target name"
             );
+            if let Some(reader) = t.reader_port {
+                ensure!(
+                    t.key.is_some() && reader != 0 && reader != self.port()?,
+                    "reader requires a different Freenet peer"
+                );
+            }
             match (&t.key, &t.contract) {
                 (Some(k), Some(c)) if token(k) && contract_ok(c) => {
                     self.port()?;

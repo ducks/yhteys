@@ -1,0 +1,33 @@
+{
+    "contract": "6zbvMLapjR2UgmVrMPk7E44MMSJGpmhxyD14eCFa3ZFF",
+    "manifest": {
+        "release": {
+            "entries": [
+                {
+                    "path": "news/market.html",
+                    "payload": {
+                        "abstract_text": "Meet at the square at ten.",
+                        "id": "market",
+                        "kind": "bulletin",
+                        "published_at": "2026-12-29T10:00:00Z",
+                        "related_to": [],
+                        "title": "Saturday market"
+                    },
+                    "revision": "c08289e325230089643ed3a4296602ae099d2d45ff5453d9ca9c56d717a1af3d"
+                }
+            ],
+            "name": "Placeville",
+            "origin": {
+                "publication": "placeville",
+                "publisher": "did:key:z6Mkk6aTFw9jVkjXZUffvmqBCdVeWiiPq7KBVsXWtNK4b889"
+            },
+            "sequence": 2,
+            "version": 0
+        },
+        "signature": "c30eb31aabed1e723d4f6d95e05618ae4cfb9d45086eb2bbd3f3c5221e8595054524fb69c0e6511e845195bc94e7296aca623ec99fbd24980eb667c10ae6ff0e"
+    },
+    "path": "news/market.html",
+    "publisher": "did:key:z6Mkk6aTFw9jVkjXZUffvmqBCdVeWiiPq7KBVsXWtNK4b889",
+    "title": "Saturday market",
+    "version": 1
+}

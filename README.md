@@ -55,6 +55,15 @@ Open http://127.0.0.1:8088/ to read the blog. The optional
 [private Freenet test](examples/relay-notes/RESILIENCE.md) checks whether
 a new reader can fetch each signed release after the publisher goes offline.
 
+## Verify a Placeville update
+
+The [Placeville walkthrough](docs/placeville.md) covers offline directory
+diffs, opt-in delivery tracking with reader_port, recovery and a portable
+Majakka record. Run `make demo-placeville` with the listed private lab
+tools to publish two revisions and test a fresh reader after shutdown.
+The signed v0 manifest authenticates metadata. The separate delivery
+check compares asset bytes with the publisher's local hashes.
+
 ## Publish a static directory
 
 Run make build and put the resulting debug binary on PATH. In an empty
@@ -196,8 +205,7 @@ static site. See site/README.md for build and browser checks.
 
 ## Next
 
-M2 could add SSG adapters, opt-in discovery, import/export and evaluation
-of real Tributary or Atlas interfaces. M3 could extend resource types,
+Future work could evaluate Tributary or Atlas interfaces and extend resource types,
 links and key rotation. A native generator or social protocols would need
 evidence from actual use. A useful first trial is a private copy of one
 Gnarly Void object and an offline activity card for a local copy of Jake's

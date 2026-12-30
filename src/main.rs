@@ -1,4 +1,5 @@
 mod config;
+mod delivery;
 mod publish;
 mod snapshot;
 mod transport;
@@ -47,6 +48,14 @@ enum Cmd {
         execute: bool,
         #[arg(long)]
         update: bool,
+        /// Resubmit an identical unacknowledged bundle after checking the reader.
+        #[arg(long, requires = "execute")]
+        retry: bool,
+    },
+    /// Check the last attempted delivery through the configured reader peer.
+    VerifyDelivery {
+        #[arg(long)]
+        target: String,
     },
     Sync,
     /// Fetch and resolve by full identity in peer order.
@@ -170,12 +179,14 @@ fn main() -> Result<()> {
         Cmd::Manifest(ManifestCmd::Build) => {
             println!("{}", serde_json::to_string(&publish::manifest(&cfg)?)?)
         }
+        Cmd::VerifyDelivery { target } => delivery::verify(&cfg, &target)?,
         Cmd::Publish {
             target,
             execute,
             update,
+            retry,
             ..
-        } => publish::publish(&cfg, &target, execute, update)?,
+        } => publish::publish(&cfg, &target, execute, update, retry)?,
         Cmd::Collections {
             locked,
             allow_stale,
