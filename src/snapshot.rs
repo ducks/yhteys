@@ -110,7 +110,10 @@ impl Cache {
                     fresh: true,
                 },
             );
-            eprintln!("{}: verified sequence {}", p.name, m.release.sequence);
+            eprintln!(
+                "{}: verified sequence {} (metadata only)",
+                p.name, m.release.sequence
+            );
             self.heads.insert(id, m);
         }
         self.conflicts.retain(|id, seq| {
@@ -157,7 +160,7 @@ impl Cache {
                     .find(|e| e.payload.id == reference.id)
                 {
                     return Ok(
-                        json!({"reference":reference,"revision":e.revision,"locator":locator(p,&e.path),"payload":e.payload}),
+                        json!({"verification":"metadata-only","reference":reference,"revision":e.revision,"locator":locator(p,&e.path),"payload":e.payload}),
                     );
                 }
             }
@@ -172,7 +175,7 @@ impl Cache {
             if self.matches(p, stale) {
                 let m = &self.heads[&key(&p.origin)];
                 locks.insert(&p.name, key(m));
-                network.push(json!({"peer":p.name,"origin":p.origin,"sequence":m.release.sequence,"manifest_sha256":key(m),"endpoint":locator(p,"yhteys.json")}));
+                network.push(json!({"verification":"metadata-only","peer":p.name,"origin":p.origin,"sequence":m.release.sequence,"manifest_sha256":key(m),"endpoint":locator(p,"yhteys.json")}));
             }
         }
         files.insert(
@@ -221,7 +224,7 @@ impl Cache {
                     );
                     let row = json!({
                         "origin": p.origin, "name": r.name, "payload": e.payload,
-                        "revision": e.revision, "locations": locations, "display": locations[0]
+                        "verification":"metadata-only","revision": e.revision, "locations": locations, "display": locations[0]
                     });
                     rows.push((
                         &e.payload.published_at,
@@ -257,7 +260,7 @@ impl Cache {
         write_json("dist-data/lock.json", &lock)
     }
 }
-fn locator(p: &Peer, path: &str) -> Value {
+pub fn locator(p: &Peer, path: &str) -> Value {
     match &p.endpoint {
         Endpoint::Https { host, port, .. } => {
             json!({"transport":"https","url":format!("https://{host}:{port}/{path}")})

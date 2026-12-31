@@ -61,3 +61,18 @@ The project license covers original work. Freenet and fdev are separate
 programs. The local tar is for inspection only. Run a current RustSec audit
 and review notices before distribution. Cargo.lock checksums do not detect
 known vulnerabilities.
+
+## Feed trust boundary
+
+The v0 signature authenticates metadata only. Placeville's original
+verify-delivery compares with publisher-local expectations. Inventory v1
+adds a publisher signature over the complete asset map and v0 manifest
+digest. The independent reader keeps its own pin and high-water history.
+It verifies cached blobs before reuse and during builds. A directory can
+misdirect readers, suppress an update or replay a valid old release to a
+first-time reader. Protect the endpoint and key pins independently. No
+publisher HTML is embedded in the fourth site. Never serve .yhteys or
+raw blobs. Only verified inventory membership establishes which paths are
+active. Old blobs may remain on disk. Allow disk space for staging, history
+and unreferenced data. Requests have individual limits, without an overall
+sync deadline or disk quota. See docs/feed.md for explicit manual recovery.

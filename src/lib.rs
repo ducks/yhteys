@@ -217,3 +217,79 @@ impl Manifest {
             .map_err(|_| Invalid::Signature)
     }
 }
+
+// A closed, detached commitment to one v0 manifest and its complete asset set.
+record!(Inventory {
+    version: u8,
+    origin: Origin,
+    sequence: u64,
+    manifest_sha256: String,
+    files: std::collections::BTreeMap<String,String>
+});
+record!(SignedInventory {
+    inventory: Inventory,
+    signature: String
+});
+const INVENTORY_DOMAIN: &[u8] = b"yhteys/inventory/v1\0";
+
+impl SignedInventory {
+    pub fn sign(
+        m: &Manifest,
+        files: std::collections::BTreeMap<String, String>,
+        key: &SigningKey,
+    ) -> Result<Self> {
+        let inventory = Inventory {
+            version: 1,
+            origin: m.release.origin.clone(),
+            sequence: m.release.sequence,
+            manifest_sha256: hash(&json(m)),
+            files,
+        };
+        let signature = hex::encode(key.sign(&message(INVENTORY_DOMAIN, &inventory)).to_bytes());
+        let signed = Self {
+            inventory,
+            signature,
+        };
+        signed.verify(m, &m.release.origin)?;
+        Ok(signed)
+    }
+    pub fn verify(&self, m: &Manifest, pin: &Origin) -> Result<()> {
+        m.verify(pin)?;
+        let i = &self.inventory;
+        if i.version != 1
+            || &i.origin != pin
+            || i.sequence != m.release.sequence
+            || i.manifest_sha256 != hash(&json(m))
+            || i.files.len() > 1024
+            || !i.files.contains_key("index.html")
+            || !m
+                .release
+                .entries
+                .iter()
+                .all(|e| i.files.contains_key(&e.path))
+            || !i.files.iter().all(|(path, digest)| {
+                path_ok(path)
+                    && path.split('/').count() <= 32
+                    && matches!(
+                        path.rsplit_once('.'),
+                        Some((_, "html" | "css" | "png" | "jpg" | "webp" | "gif" | "ico"))
+                    )
+                    && digest.len() == 64
+                    && digest
+                        .bytes()
+                        .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+            })
+        {
+            return Err(Invalid::Revision);
+        }
+        let sig = hex::decode(&self.signature)
+            .ok()
+            .filter(|b| hex::encode(b) == self.signature)
+            .and_then(|b| Signature::from_slice(&b).ok())
+            .ok_or(Invalid::Signature)?;
+        pin.publisher
+            .key()?
+            .verify_strict(&message(INVENTORY_DOMAIN, i), &sig)
+            .map_err(|_| Invalid::Signature)
+    }
+}

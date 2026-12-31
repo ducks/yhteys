@@ -19,8 +19,8 @@ pub fn get(client: &Client, url: &str) -> Result<Vec<u8>> {
     ensure!(resp.status() == 200, "unexpected status {}", resp.status());
     bounded(resp)
 }
-impl Fetch for Config {
-    fn fetch(&self, peer: &Peer) -> Result<Manifest> {
+impl Config {
+    pub fn connect_at(&self, peer: &Peer, port: Option<u16>) -> Result<(Client, String, usize)> {
         let mut builder = Client::builder()
             .timeout(Duration::from_secs(10))
             .no_proxy()
@@ -38,14 +38,22 @@ impl Fetch for Config {
             }
             Endpoint::Freenet { contract } => format!(
                 "http://127.0.0.1:{}/v1/contract/web/{contract}/",
-                self.port()?
+                port.unwrap_or(self.port()?)
             ),
         };
         let client = builder.build()?;
         // The node refreshes the extracted website on a root request.
-        if matches!(peer.endpoint, Endpoint::Freenet { .. }) {
-            get(&client, &base).context("gateway refresh failed")?;
-        }
+        let refresh = if matches!(peer.endpoint, Endpoint::Freenet { .. }) {
+            get(&client, &base).context("gateway refresh failed")?.len()
+        } else {
+            0
+        };
+        Ok((client, base, refresh))
+    }
+}
+impl Fetch for Config {
+    fn fetch(&self, peer: &Peer) -> Result<Manifest> {
+        let (client, base, _) = self.connect_at(peer, None)?;
         let bytes = get(&client, &format!("{base}yhteys.json"))?;
         Ok(serde_json::from_slice(&bytes)?)
     }

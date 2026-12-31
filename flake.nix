@@ -31,7 +31,7 @@
       packages.${system}.default = package;
       devShells.${system}.default = pkgs.mkShell {
         packages = with pkgs; [
-          rustc cargo rustfmt clippy gnumake python3 openssl util-linux iproute2
+          rustc cargo rustfmt clippy gnumake python3 openssl util-linux iproute2 bubblewrap
           (upstream "freenet" "c4b7d1bda2b5fc06fc01bbea9a247c70bbf64b13c7ea44df81d557377077affc")
           (upstream "fdev" "0e6ab0e18f6cead5db497001f8aad6f51393f63e241cacdf857400ee6659888f")
         ];

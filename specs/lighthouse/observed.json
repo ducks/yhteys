@@ -1,0 +1,34 @@
+{
+  "a": {
+    "logical_id": "placeville/flood-1",
+    "origin": {
+      "publication": "placeville",
+      "publisher": "did:key:z6MkipR4mqhg6cjfctwWLCYNM5B9t3nXbjF8EHmW8FtG12TH"
+    },
+    "location": {
+      "contract": "HVyNZKuYUcEjqAhuxwA37tkAW1RxUmQQxE6pRmTyybTi",
+      "path": "news/flood.html",
+      "transport": "freenet"
+    },
+    "sequence": 1,
+    "revision": "f216d5ec48fc4252fa29a09160127d02fe26602323f406bd3a3a9e6a2e211067",
+    "content_sha256": "96f6236110db66a7587b27e233ce897a400a08564159659499b3d18fab1371ca",
+    "asset_sha256": "abc0c2fb4bb0b08f3dbed8286174ec2dbe500628a94499a4236cd155dc6061a9"
+  },
+  "b": {
+    "logical_id": "placeville/flood-1",
+    "origin": {
+      "publication": "placeville",
+      "publisher": "did:key:z6MkipR4mqhg6cjfctwWLCYNM5B9t3nXbjF8EHmW8FtG12TH"
+    },
+    "location": {
+      "contract": "HVyNZKuYUcEjqAhuxwA37tkAW1RxUmQQxE6pRmTyybTi",
+      "path": "news/flood.html",
+      "transport": "freenet"
+    },
+    "sequence": 2,
+    "revision": "cc6866b07188fb3e9c78fb3b89ec4fde62b9a696dabac2febee97dab5766a220",
+    "content_sha256": "42996f294033e3f8bd09e2f8c27ab5f2a56ecddd68921541e06cc1a6ea44f052",
+    "asset_sha256": "4b829254ec3b209676183688717b4c2f73622c74460281f8b0dab03c35727b9b"
+  }
+}

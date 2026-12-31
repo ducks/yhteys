@@ -1,0 +1,21 @@
+version = 0
+[[targets]]
+name = "web"
+
+[publication]
+id = "placeville"
+name = "Jake’s Placeville journal"
+sequence = 1
+source = "a"
+inventory = true
+budget = 500000
+
+[[publication.resources]]
+path = "news/flood.html"
+[publication.resources.payload]
+id = "flood-1"
+title = "Flood bulletin · bridge closed"
+abstract_text = "The east bridge is closed. Use the hill road."
+published_at = "2026-12-30T10:00:00Z"
+kind = "bulletin"
+related_to = []

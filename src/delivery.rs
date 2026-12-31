@@ -13,6 +13,8 @@ pub type Files = BTreeMap<String, String>;
 #[derive(Serialize, Deserialize, PartialEq, Eq)]
 pub struct Bundle {
     pub manifest: Manifest,
+    #[serde(default)]
+    pub inventory: Option<SignedInventory>,
     pub files: Files,
     pub contract: Option<String>,
 }
@@ -49,7 +51,7 @@ impl Bundle {
         })
     }
 
-    fn discovery(&self) -> Value {
+    pub fn discovery(&self) -> Value {
         let release = &self.manifest.release;
         let entry = &release.entries[0];
         json!({"version":1, "contract":self.contract, "path":entry.path,
@@ -160,6 +162,13 @@ pub fn verify(cfg: &Config, name: &str) -> Result<()> {
         bytes == json(&bundle.manifest),
         "unexpected manifest or stale sequence"
     );
+    if let Some(signed) = &bundle.inventory {
+        signed.verify(&remote, pin)?;
+        ensure!(
+            get(&client, &format!("{base}inventory.json"))? == json(signed),
+            "unexpected inventory"
+        );
+    }
     for (path, expected) in &bundle.files {
         ensure!(
             path_ok(path) && hash(&get(&client, &format!("{base}{path}"))?) == *expected,
