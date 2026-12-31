@@ -14,7 +14,7 @@ pub fn bounded(r: impl Read) -> Result<Vec<u8>> {
     ensure!(buf.len() <= LIMIT as usize, "response exceeds 1 MiB");
     Ok(buf)
 }
-fn get(client: &Client, url: &str) -> Result<Vec<u8>> {
+pub fn get(client: &Client, url: &str) -> Result<Vec<u8>> {
     let resp = client.get(url).send()?;
     ensure!(resp.status() == 200, "unexpected status {}", resp.status());
     bounded(resp)

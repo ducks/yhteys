@@ -1,0 +1,25 @@
+version = 0
+gateway_port = 7502
+
+[[targets]]
+name = "lab"
+reader_port = 7503
+key = "placeville"
+contract = "11111111111111111111111111111112"
+
+[publication]
+id = "placeville"
+name = "Placeville"
+sequence = 1
+source = "a"
+budget = 500000
+
+[[publication.resources]]
+path = "news/market.html"
+[publication.resources.payload]
+id = "market"
+title = "Saturday market"
+abstract_text = "Meet at the square at nine."
+published_at = "2026-12-29T10:00:00Z"
+kind = "bulletin"
+related_to = []

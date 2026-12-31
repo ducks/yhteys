@@ -22,6 +22,7 @@ test: build ## Run Rust, gateway and adapter tests
 	cargo test --locked --workspace
 	python3 -B scripts/test_adapter.py
 	python3 -B scripts/test_gateway.py "$(OUT)/debug/yhteys"
+	python3 -B scripts/test_delivery.py "$(OUT)/debug/yhteys"
 check: lint test demo ## Verify tests and synthetic end-to-end demo
 demo: build ## Loopback TLS and mock Freenet gateway
 	python3 scripts/demo.py "$(OUT)/debug/yhteys"
@@ -50,3 +51,8 @@ site-preview: site-build ## Serve the website on loopback
 site-dev: site-preview ## Alias for site-preview
 site-test: site-build ## Check routes and capture responsive proofs
 	node site/verify.cjs
+
+PLACEVILLE_PYTHON ?= python3
+.PHONY: demo-placeville
+demo-placeville: build ## Verify two Placeville releases in a disposable Berth network
+	"$(PLACEVILLE_PYTHON)" -B scripts/placeville.py "$(OUT)/debug/yhteys"
