@@ -1,0 +1,21 @@
+version = 0
+[[targets]]
+name = "web"
+
+[publication]
+id = "moist"
+name = "Moist Research"
+sequence = 1
+source = "a"
+inventory = true
+budget = 500000
+
+[[publication.resources]]
+path = "index.html"
+[publication.resources.payload]
+id = "gauge-1"
+title = "A quiet gauge"
+abstract_text = "Our paper gauge stayed dry until noon."
+published_at = "2026-12-30T10:00:00Z"
+kind = "note"
+related_to = []

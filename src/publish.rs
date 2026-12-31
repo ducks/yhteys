@@ -31,14 +31,17 @@ pub fn identity() -> Result<()> {
     println!("{}", Publisher::from_key(&k.verifying_key()).0);
     Ok(())
 }
-pub fn manifest(cfg: &Config) -> Result<Manifest> {
-    let site = cfg.publication.as_ref().context("no publication")?;
+fn signing_key() -> Result<SigningKey> {
     let meta = fs::symlink_metadata(SECRET).context("run identity init")?;
     ensure!(
         meta.is_file() && meta.permissions().mode() & 0o077 == 0,
         "publisher.key must be private"
     );
-    let k = SigningKey::try_from(fs::read(SECRET)?.as_slice())?;
+    Ok(SigningKey::try_from(fs::read(SECRET)?.as_slice())?)
+}
+pub fn manifest(cfg: &Config) -> Result<Manifest> {
+    let site = cfg.publication.as_ref().context("no publication")?;
+    let k = signing_key()?;
     let release = Release {
         version: 0,
         name: site.name.clone(),
@@ -270,7 +273,20 @@ pub fn publish(cfg: &Config, name: &str, execute: bool, update: bool, retry: boo
         "missing index.html or resource page"
     );
     fs::write(dir.join("yhteys.json"), &bytes)?;
+    let inventory = if site.inventory {
+        let signed = SignedInventory::sign(&m, files.clone(), &signing_key()?)?;
+        let encoded = json(&signed);
+        ensure!(
+            encoded.len() as u64 + 512 <= left && encoded.len() as u64 <= LIMIT,
+            "inventory exceeds budget"
+        );
+        fs::write(dir.join("inventory.json"), encoded)?;
+        Some(signed)
+    } else {
+        None
+    };
     let bundle = Bundle {
+        inventory,
         manifest: m.clone(),
         files,
         contract: t.contract.clone(),
@@ -285,13 +301,26 @@ pub fn publish(cfg: &Config, name: &str, execute: bool, update: bool, retry: boo
         !tracked || state.last_execution.is_none(),
         "use a new target for tracked delivery"
     );
-    if tracked {
+    if tracked || site.inventory {
         for path in bundle.files.keys() {
             ensure!(
                 dir.join(path).metadata()?.len() <= LIMIT,
                 "reader asset exceeds 1 MiB"
             );
         }
+    }
+    // Dry runs produce portable signatures too. Prevent accidental same-sequence
+    // forks across targets even when only a stylesheet changed.
+    if let Some(signed) = &bundle.inventory {
+        let checkpoint = ".yhteys/inventory.json";
+        if Path::new(checkpoint).try_exists()? {
+            let old: SignedInventory = serde_json::from_slice(&fs::read(checkpoint)?)?;
+            ensure!(
+                signed == &old || signed.inventory.sequence > old.inventory.sequence,
+                "advance sequence for a changed inventory"
+            );
+        }
+        write_json(checkpoint, signed)?;
     }
     let previous = state.previous();
     let same = previous == Some(&bundle);

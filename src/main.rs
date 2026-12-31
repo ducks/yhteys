@@ -1,5 +1,6 @@
 mod config;
 mod delivery;
+mod feed;
 mod publish;
 mod snapshot;
 mod transport;
@@ -27,6 +28,17 @@ struct Cli {
 #[derive(Subcommand)]
 enum Cmd {
     Init,
+    /// Follow pinned sources, verify content and build a static feed.
+    #[command(subcommand)]
+    Feed(feed::Command),
+    /// Verify a retrieved inventory and its assets without a workspace.
+    VerifyInventory {
+        dir: PathBuf,
+        #[arg(long)]
+        publisher: String,
+        #[arg(long)]
+        publication: String,
+    },
     #[command(name = "config")]
     ConfigCheck {
         #[arg(value_parser=["check"])]
@@ -105,10 +117,13 @@ fn owned_dir(path: impl AsRef<Path>) -> Result<()> {
     Ok(())
 }
 fn write_json(path: &str, value: &impl serde::Serialize) -> Result<()> {
+    write_bytes(path, &json(value))
+}
+fn write_bytes(path: &str, data: &[u8]) -> Result<()> {
     let dir = Path::new(path).parent().unwrap();
     owned_dir(dir)?;
     let mut temp = tempfile::NamedTempFile::new_in(dir)?;
-    temp.write_all(&json(value))?;
+    temp.write_all(data)?;
     temp.as_file().sync_all()?;
     temp.persist(path)?;
     File::open(dir)?.sync_all()?;
@@ -123,6 +138,19 @@ fn now() -> u64 {
 fn main() -> Result<()> {
     let cmd = Cli::parse().command;
     match cmd {
+        Cmd::VerifyInventory {
+            dir,
+            publisher,
+            publication,
+        } => {
+            return feed::verify_dir(
+                &dir,
+                Origin {
+                    publisher: Publisher(publisher),
+                    publication: Publication(publication),
+                },
+            );
+        }
         Cmd::Init => {
             return Ok(File::create_new("yhteys.toml")?
                 .write_all(include_bytes!("../examples/art/yhteys.toml"))?);
@@ -153,6 +181,7 @@ fn main() -> Result<()> {
     }
     let cfg = Config::load()?;
     match cmd {
+        Cmd::Feed(command) => feed::run(&cfg, command)?,
         Cmd::ConfigCheck { .. } => println!("valid"),
         Cmd::Doctor => {
             for tool in ["freenet", "fdev"] {

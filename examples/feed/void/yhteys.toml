@@ -1,0 +1,21 @@
+version = 0
+[[targets]]
+name = "web"
+
+[publication]
+id = "void"
+name = "Gnarly Void studio"
+sequence = 1
+source = "a"
+inventory = true
+budget = 500000
+
+[[publication.resources]]
+path = "index.html"
+[publication.resources.payload]
+id = "print-1"
+title = "Ink & rain"
+abstract_text = "A linocut in blue shows the old ferry landing."
+published_at = "2026-12-30T10:00:00Z"
+kind = "object"
+related_to = []

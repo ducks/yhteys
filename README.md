@@ -10,6 +10,19 @@ two locations next to a research note that exists only on Freenet.
 This local preview supports native signed v0 manifests. It has no runtime
 service, crawler, unsigned feed importer or automatic deployment.
 
+## Independently verify a publication feed
+
+Run `make demo-feed` for three synthetic publishers and a fourth static
+site using a simulated loopback gateway. Run `make lighthouse` to verify
+both public flood snapshots offline. The opt-in `make demo-feed-live`
+uses private Berth nodes and a sandboxed reader. See docs/feed.md for the
+walkthrough and specs/lighthouse/README.md for the portable handoff.
+
+Set inventory = true under [publication] to sign the static file map
+alongside v0 metadata. Use `yhteys feed follow NAME`, `yhteys feed sync`
+and `yhteys feed build --offline` for content verification. The original
+v0 sync and collection commands verify metadata only.
+
 ## Run the proof
 
 On x86-64 Linux with flakes enabled, from this directory:

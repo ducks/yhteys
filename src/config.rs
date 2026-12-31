@@ -27,6 +27,8 @@ pub struct Site {
     pub sequence: u64,
     pub source: String,
     pub budget: u64,
+    #[serde(default)]
+    pub inventory: bool,
     pub resources: Vec<Input>,
 }
 #[derive(Deserialize)]
@@ -109,6 +111,7 @@ impl Config {
                 token(&s.id.0)
                     && path_ok(&s.source)
                     && !s.source.starts_with("dist-data")
+                    && !s.source.starts_with("dist-feed")
                     && s.budget > 0
                     && s.budget <= 45_000_000
                     && !s.resources.is_empty()
